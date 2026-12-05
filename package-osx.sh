@@ -47,6 +47,17 @@ cat >"$PackagePath/v2rayN.app/Contents/Info.plist" <<-EOF
   <string>v2rayN</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>com.mecozea.v2rayN.subscription</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>CFBundleURLSchemes</key>
+      <array><string>v2rayn</string></array>
+    </dict>
+  </array>
   <key>CFBundleShortVersionString</key>
   <string>${Version}</string>
   <key>CSResourcesFileMapped</key>

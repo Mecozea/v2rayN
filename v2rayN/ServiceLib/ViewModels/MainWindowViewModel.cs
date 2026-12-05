@@ -9,6 +9,8 @@ public partial class MainWindowViewModel : MyReactiveObject
 
     public bool DesignMode { get; set; }
 
+    public Task Initialization { get; }
+
     public ProfilesViewModel ProfilesViewModel { get; } = new();
     public MsgViewModel MsgViewModel { get; } = new();
     public ClashProxiesViewModel ClashProxiesViewModel { get; } = new();
@@ -323,7 +325,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             .ObserveOn(RxSchedulers.MainThreadScheduler)
             .SubscribeAsync(async blProxy => await UpdateSubscriptionProcess("", blProxy));
 
-        _ = Init();
+        Initialization = Init();
     }
 
     private async Task Init()
@@ -581,6 +583,29 @@ public partial class MainWindowViewModel : MyReactiveObject
     #endregion Add Servers
 
     #region Subscription
+
+    public async Task ImportSubscriptionAsync(SubscriptionImportUri request)
+    {
+        await Initialization;
+        var item = (await AppManager.Instance.SubItems())
+            .FirstOrDefault(sub => string.Equals(sub.Url, request.Url, StringComparison.Ordinal));
+        item ??= new SubItem
+        {
+            Id = string.Empty,
+            Url = request.Url,
+            Remarks = request.Name,
+        };
+
+        var edit = new SubEditViewModel(item);
+        if (!await AppManager.Instance.WindowDialog.ShowDialogAsync(edit))
+        {
+            return;
+        }
+
+        _config.SubIndexId = edit.SelectedSource.Id;
+        await RefreshSubscriptions();
+        await UpdateSubscriptionProcess(edit.SelectedSource.Id, false);
+    }
 
     private async Task SubSettingAsync()
     {

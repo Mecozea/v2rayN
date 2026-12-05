@@ -5,12 +5,21 @@ namespace v2rayN.Desktop;
 
 public partial class App : Application
 {
+    private readonly SubscriptionImportQueue _pendingSubscriptionImports = new();
+    private bool _mainWindowReady;
+    private bool _importingSubscription;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
 
         AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
         TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;
+
+        if (OperatingSystem.IsMacOS() && !Design.IsDesignMode)
+        {
+            Current?.TryGetFeature<IActivatableLifetime>()?.Activated += OnMacOSActivated;
+        }
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -30,10 +39,18 @@ public partial class App : Application
             var mainWindow = (MainWindow)viewLocator.Build(mainWindowViewModel);
             mainWindow.ViewModel = mainWindowViewModel;
             desktop.MainWindow = mainWindow;
-
-            if (OperatingSystem.IsMacOS())
+            mainWindow.Loaded += (_, _) =>
             {
-                Current?.TryGetFeature<IActivatableLifetime>()?.Activated += OnMacOSActivated;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    _mainWindowReady = true;
+                    _ = ProcessSubscriptionImportsAsync();
+                }, DispatcherPriority.Background);
+            };
+
+            foreach (var argument in desktop.Args ?? [])
+            {
+                QueueSubscriptionImport(argument);
             }
         }
 
@@ -44,6 +61,12 @@ public partial class App : Application
 
     private void OnMacOSActivated(object? sender, ActivatedEventArgs args)
     {
+        if (args is ProtocolActivatedEventArgs protocol)
+        {
+            QueueSubscriptionImport(protocol.Uri.OriginalString);
+            return;
+        }
+
         if (args.Kind != ActivationKind.Reopen)
         {
             return;
@@ -72,6 +95,59 @@ public partial class App : Application
 
             mainWindow.ShowHideWindow(true);
         });
+    }
+
+    private void QueueSubscriptionImport(string value)
+    {
+        if (!SubscriptionImportUri.TryParse(value, out var request))
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_pendingSubscriptionImports.TryEnqueue(request!))
+            {
+                return;
+            }
+            _ = ProcessSubscriptionImportsAsync();
+        });
+    }
+
+    private async Task ProcessSubscriptionImportsAsync()
+    {
+        if (_importingSubscription || !_mainWindowReady
+            || ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow mainWindow }
+            || mainWindow.ViewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        _importingSubscription = true;
+        try
+        {
+            while (_pendingSubscriptionImports.TryDequeue(out var request))
+            {
+                try
+                {
+                    mainWindow.ShowHideWindow(true);
+                    await viewModel.ImportSubscriptionAsync(request);
+                }
+                catch
+                {
+                    // Subscription URLs contain credentials; do not include the URI in logs.
+                    NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+                }
+                finally
+                {
+                    _pendingSubscriptionImports.Complete(request);
+                }
+            }
+        }
+        finally
+        {
+            _importingSubscription = false;
+        }
     }
 
     private static void RestoreMacOSAccessoryPolicyAfterMiniaturize(MainWindow mainWindow)
