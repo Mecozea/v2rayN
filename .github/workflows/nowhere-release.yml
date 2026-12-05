@@ -211,6 +211,7 @@ jobs:
 
           - Install the complete new version. Windows: extract the ZIP and launch `v2rayN.exe` once from its final location to register the protocol. macOS: replace the complete app bundle using the DMG or ZIP.
           - Close the old client before testing. The link opens the subscription editor; save to add/update the subscription, or cancel to leave it unchanged.
+          - Bundles pinned Xray 26.11.9 (the old 26.10.29 downloads are no longer available).
           - Includes Windows x64 ZIP, macOS arm64 ZIP/DMG, and SHA-256 checksum lists. GPG signatures are included only when configured.
           - macOS uses ad-hoc signing and is not Apple notarized. Browser activation and editor interaction still require manual acceptance.
 

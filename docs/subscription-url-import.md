@@ -95,3 +95,6 @@ ServiceLib / WebAPI regression and packaged core tests before release upload.
 The macOS ZIP check also verifies the final bundle version and `v2rayn` URL scheme.
 Browser activation and subscription editor GUI acceptance remain manual checks;
 CI does not fetch real customer subscription URLs.
+
+The release pins Xray 26.11.9 with official SHA-256 digests for both platforms;
+the previously pinned 26.10.29 download assets are no longer available (HTTP 404).
