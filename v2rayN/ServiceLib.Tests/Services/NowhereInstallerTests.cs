@@ -204,6 +204,38 @@ public class NowhereInstallerTests
         finally { File.Delete(destination); }
     }
 
+    [Test]
+    public async Task OldManagedCore_CannotShadowTrustedBundle_AndIsPreserved()
+    {
+        var bundled = Environment.GetEnvironmentVariable("NOWHERE_TEST_EXE");
+        if (!NowhereInstaller.IsSupported || string.IsNullOrEmpty(bundled)) { return; }
+        var installed = Path.Combine(Path.GetTempPath(), "nowhere-old-" + Guid.NewGuid().ToString("N"));
+        await File.WriteAllTextAsync(installed, "old-or-modified-core-must-not-execute");
+        try
+        {
+            var selected = await NowhereInstaller.ResolveExecutableAsync(installed, bundled);
+            await selected.Should().BeEqualTo(bundled);
+            await (await File.ReadAllTextAsync(installed)).Should().BeEqualTo("old-or-modified-core-must-not-execute");
+            await (await NowhereInstaller.ResolveExecutableAsync(bundled, "missing-bundle")).Should().BeEqualTo(bundled);
+        }
+        finally { File.Delete(installed); }
+    }
+
+    [Test]
+    public async Task MissingTrustedCore_DoesNotFallBackToUnverifiedBinary()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "nowhere-unverified-" + Guid.NewGuid().ToString("N"));
+        await File.WriteAllTextAsync(path, "untrusted");
+        try
+        {
+            var rejected = false;
+            try { await NowhereInstaller.ResolveExecutableAsync(path, "missing-bundle"); }
+            catch (InvalidDataException) { rejected = true; }
+            await rejected.Should().BeTrue();
+        }
+        finally { File.Delete(path); }
+    }
+
     private sealed class PackageHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

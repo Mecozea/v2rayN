@@ -104,6 +104,10 @@ jobs:
           $env:SINGBOX_TEST_EXE = "$PWD/dist/windows-x64/bin/sing_box/sing-box.exe"
           dotnet test --project v2rayN/ServiceLib.Tests -c Release --results-directory dist/test-results -- --report-trx
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/integration/nowhere_loopback.py --exe $env:NOWHERE_TEST_EXE --failures --output dist/windows-loopback-direct.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/integration/nowhere_loopback.py --exe $env:NOWHERE_TEST_EXE --xray $env:XRAY_TEST_EXE --failures --output dist/windows-loopback.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test native macOS runtime and loopback bridge
         if: matrix.platform == 'macos-arm64'
         shell: bash
@@ -115,6 +119,7 @@ jobs:
           export SINGBOX_TEST_EXE="$mac/bin/sing_box/sing-box"
           dotnet test --project v2rayN/ServiceLib.Tests -c Release --results-directory dist/test-results -- --report-trx
           python3 tests/integration/test_macos_proxy.py
+          python3 tests/integration/nowhere_loopback.py --exe "$NOWHERE_TEST_EXE" --failures --output dist/macos-loopback-direct.json
           python3 tests/integration/nowhere_loopback.py --exe "$NOWHERE_TEST_EXE" --xray "$XRAY_TEST_EXE" --failures --output dist/macos-loopback.json
       - name: Test shared WebAPI regression
         shell: bash
@@ -143,7 +148,7 @@ jobs:
         with:
           name: diagnostics-${{ matrix.platform }}
           path: |
-            dist/macos-loopback.json
+            dist/*loopback*.json
             dist/test-results/**/*.trx
           if-no-files-found: warn
           retention-days: 14
@@ -207,6 +212,10 @@ jobs:
           set -euo pipefail
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             cat > "$RUNNER_TEMP/nowhere-release-notes.md" <<'NOTES'
+          Nowhere 3.6.0 integration: new links use `grade=core&cipher=aes`; the node editor exposes both Morph options. Existing saved profiles retain their previous `full/chacha` settings.
+
+          **UDP compatibility:** upgrade Portal and any Egress to 3.6.x together with this Vector. The 3.6 UDP wire format is incompatible with 3.5.x and earlier. TCP requires matching Morph settings on both ends. See `docs/nowhere-3.6-upgrade.md` in this tag.
+
           Supports browser subscription import with `v2rayn://install-sub?url=<percent-encoded HTTP(S) URL>&name=<percent-encoded name>` on Windows x64 and macOS Apple Silicon.
 
           - Install the complete new version. Windows: extract the ZIP and launch `v2rayN.exe` once from its final location to register the protocol. macOS: replace the complete app bundle using the DMG or ZIP.

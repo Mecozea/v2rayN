@@ -49,6 +49,9 @@ public record ProtocolExtraItem
     // Nowhere (NW3); runtime listen ports are never persisted or shared.
     public string? NowhereCarrier { get; init; }
     public bool? NowhereMorph { get; init; }
+    // Null means a profile persisted before 3.6: retain its full/chacha semantics.
+    public string? NowhereGrade { get; init; }
+    public string? NowhereCipher { get; init; }
     public string? NowherePin { get; init; }
 
     // MASQUE

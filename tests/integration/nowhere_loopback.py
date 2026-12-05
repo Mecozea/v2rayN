@@ -59,9 +59,10 @@ def tcp_echo(listener):
         connection.sendall(data)
 
 
-def udp_echo(listener):
-    data, remote = listener.recvfrom(4096)
-    listener.sendto(data, remote)
+def udp_echo(listener, count=1):
+    for _ in range(count):
+        data, remote = listener.recvfrom(4096)
+        listener.sendto(data, remote)
 
 
 def wait_log(process, log, pattern):
@@ -92,7 +93,7 @@ def wait_socks(process, local_port):
         time.sleep(0.05)
 
 
-def run(executable, carrier, morph, directory, xray=None, failures=False):
+def run(executable, carrier, morph, directory, xray=None, failures=False, grade="core", cipher="aes"):
     key = "0123456789abcdef0123456789abcdef"
     remote, local = port(), port()
     children = []
@@ -108,10 +109,11 @@ def run(executable, carrier, morph, directory, xray=None, failures=False):
             children.append(process)
             return process, log
 
+        settings = f"morph={morph}&grade={grade}&cipher={cipher}"
         # Both listeners share one generated certificate; trust its local process log.
-        portal, portal_log = launch(f"portal://{key}@127.0.0.1:{remote}?morph={morph}", "portal.log")
+        portal, portal_log = launch(f"portal://{key}@127.0.0.1:{remote}?{settings}", "portal.log")
         pin = wait_log(portal, portal_log, r"tls certificate fingerprint: ([0-9a-f]{64})").group(1)
-        vector, _ = launch(f"vector://{key}@127.0.0.1/{carrier}:{remote}?in=127.0.0.1:{local}&morph={morph}&pin={pin}", "vector.log")
+        vector, _ = launch(f"vector://{key}@127.0.0.1/{carrier}:{remote}?in=127.0.0.1:{local}&{settings}&pin={pin}", "vector.log")
         wait_socks(vector, local)
 
         if xray:
@@ -144,40 +146,59 @@ def run(executable, carrier, morph, directory, xray=None, failures=False):
                     assert exact(connection, len(payload)) == payload
                 echo.result(timeout=15)
 
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as target:
-            target.settimeout(15)
-            target.bind(("127.0.0.1", 0))
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-                echo = executor.submit(udp_echo, target)
+        # One SOCKS association and one source socket must reach several destinations.
+        # Check reply source addresses as well as payload, including an empty payload.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as first, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as second:
+            for target in (first, second):
+                target.settimeout(15)
+                target.bind(("127.0.0.1", 0))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
+                echoes = [executor.submit(udp_echo, first, 1 if xray else 2), executor.submit(udp_echo, second, 1)]
                 control, relay = socks(local, 3, 0)
                 with control, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
                     client.settimeout(15)
-                    packet = b"\x00\x00\x00\x01" + socket.inet_aton("127.0.0.1") + struct.pack("!H", target.getsockname()[1]) + payload
-                    client.sendto(packet, relay)
-                    reply, _ = client.recvfrom(4096)
-                    assert reply[3] == 1 and reply[10:] == payload
-                echo.result(timeout=15)
+                    packets = [(first, payload), (second, payload + b"second")]
+                    # Xray's UDP relay drops empty payloads before they reach Vector.
+                    # Exercise empty addressed datagrams on the direct Vector path.
+                    if not xray:
+                        packets.append((first, b""))
+                    for target, data in packets:
+                        target_port = target.getsockname()[1]
+                        packet = b"\x00\x00\x00\x01" + socket.inet_aton("127.0.0.1") + struct.pack("!H", target_port) + data
+                        client.sendto(packet, relay)
+                        try:
+                            reply, _ = client.recvfrom(4096)
+                        except socket.timeout:
+                            raise RuntimeError(f"UDP reply timeout (empty_payload={len(data) == 0}, frontend={'xray' if xray else 'none'})") from None
+                        assert reply[:4] == b"\x00\x00\x00\x01"
+                        assert reply[4:8] == socket.inet_aton("127.0.0.1")
+                        assert struct.unpack("!H", reply[8:10])[0] == target_port
+                        assert reply[10:] == data
+                for echo in echoes:
+                    echo.result(timeout=15)
         rejected = []
         if failures and morph == 1:
-            for fault in ("wrong-pin", "wrong-key", "wrong-morph", "untrusted-self-signed"):
+            for fault in ("wrong-pin", "wrong-key", "wrong-morph", "wrong-grade", "wrong-cipher", "untrusted-self-signed"):
                 failed_port = port()
                 test_key = "f" * 32 if fault == "wrong-key" else key
                 test_pin = "0" * 64 if fault == "wrong-pin" else pin
                 test_morph = 0 if fault == "wrong-morph" else morph
+                test_grade = ("full" if grade == "core" else "core") if fault == "wrong-grade" else grade
+                test_cipher = ("chacha" if cipher == "aes" else "aes") if fault == "wrong-cipher" else cipher
                 trust = "" if fault == "untrusted-self-signed" else f"&pin={test_pin}"
-                bad, _ = launch(f"vector://{test_key}@127.0.0.1/{carrier}:{remote}?in=127.0.0.1:{failed_port}&morph={test_morph}{trust}", f"{fault}.log")
+                bad, _ = launch(f"vector://{test_key}@127.0.0.1/{carrier}:{remote}?in=127.0.0.1:{failed_port}&morph={test_morph}&grade={test_grade}&cipher={test_cipher}{trust}", f"{fault}.log")
                 wait_socks(bad, failed_port)
                 with socket.socket() as target:
                     target.bind(("127.0.0.1", 0))
                     target.listen()
                     try:
                         connected, _ = socks(failed_port, 1, target.getsockname()[1])
-                    except RuntimeError:
+                    except (OSError, RuntimeError):
                         rejected.append(fault)
                     else:
                         connected.close()
                         raise AssertionError(f"{fault} unexpectedly allowed a business connection")
-        return {"carrier": carrier, "morph": morph, "tcp": "pass", "udp": "pass", "trust": "local-generated-certificate-pin", "frontend": "xray" if xray else "none", "rejected": rejected}
+        return {"carrier": carrier, "morph": morph, "grade": grade, "cipher": cipher, "udp_destinations": 2, "udp_empty_payload": "not-supported-by-xray" if xray else "pass", "tcp": "pass", "udp": "pass", "trust": "local-generated-certificate-pin", "frontend": "xray" if xray else "none", "rejected": rejected}
     finally:
         for child in reversed(children):
             if child.poll() is None:
@@ -200,12 +221,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
     results = []
     with tempfile.TemporaryDirectory(prefix="v2rayn-nowhere-") as temp:
+        settings = [(0, "core", "aes")] + [(1, grade, cipher) for grade in ("core", "full") for cipher in ("aes", "chacha")]
         for carrier in ("tcp", "udp"):
-            for morph in (0, 1):
-                directory = Path(temp) / f"{carrier}-{morph}"
+            for morph, grade, cipher in settings:
+                directory = Path(temp) / f"{carrier}-{morph}-{grade}-{cipher}"
                 directory.mkdir()
                 results.append(run(str(Path(args.exe).resolve()), carrier, morph, directory,
-                                   str(Path(args.xray).resolve()) if args.xray else None, args.failures))
+                                   str(Path(args.xray).resolve()) if args.xray else None, args.failures, grade, cipher))
     report = json.dumps({
         "tested_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(),
         "platform": platform.platform(),

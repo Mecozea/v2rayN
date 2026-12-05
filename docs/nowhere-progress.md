@@ -1,5 +1,7 @@
 # Nowhere 实施进度与复测交付
 
+最新适配（2026-12-05）：Nowhere 3.6.0、Morph grade/cipher、旧节点设置保留、多目标 UDP 与双端发布验证见 [3.6 升级记录](nowhere-3.6-upgrade.md)。以下为此前阶段记录；当前 GPG 签名是可选项，双端 Actions 已在 7.25.6、7.25.7 实际通过并完成发布。
+
 更新：2026-10-30。当前范围为 Windows x64 与 macOS Apple Silicon；Linux 不属于本轮交付。**代码实现完成不等于目标平台验收完成**，以下分别记录。
 
 ## 用户复测反馈

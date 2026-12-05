@@ -1318,6 +1318,9 @@ public static class ConfigHandler
                 && string.Equals(o.Sni ?? string.Empty, n.Sni ?? string.Empty, StringComparison.OrdinalIgnoreCase)
                 && AreEqual(o.GetProtocolExtra().NowhereCarrier ?? "tcp", n.GetProtocolExtra().NowhereCarrier ?? "tcp")
                 && (o.GetProtocolExtra().NowhereMorph ?? true) == (n.GetProtocolExtra().NowhereMorph ?? true)
+                && (o.GetProtocolExtra().NowhereMorph == false
+                    || (AreEqual(NowhereFmt.GetMorphGrade(o), NowhereFmt.GetMorphGrade(n))
+                        && AreEqual(NowhereFmt.GetMorphCipher(o), NowhereFmt.GetMorphCipher(n))))
                 && AreEqual(o.GetProtocolExtra().NowherePin, n.GetProtocolExtra().NowherePin)
                 && (!remarks || o.Remarks == n.Remarks);
         }

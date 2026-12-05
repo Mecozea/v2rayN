@@ -1901,7 +1901,7 @@
   <data name="NowhereCarrier" xml:space="preserve"><value>承载（tcp / udp）</value></data>
   <data name="NowhereMorph" xml:space="preserve"><value>启用 Morph</value></data>
   <data name="NowherePin" xml:space="preserve"><value>证书 SHA-256 指纹（可选）</value></data>
-  <data name="NowhereInvalidSettings" xml:space="preserve"><value>Nowhere 参数无效，请检查地址、端口、密钥、承载、SNI 和证书指纹。</value></data>
+  <data name="NowhereInvalidSettings" xml:space="preserve"><value>Nowhere 参数无效，请检查地址、端口、密钥、承载、Morph 范围/算法、SNI 和证书指纹。</value></data>
   <data name="NowhereSubscriptionReconnect" xml:space="preserve"><value>当前订阅节点的参数已变化或节点已删除，需要重新连接；将停止旧会话。</value></data>
   <data name="menuAddNowhereServer" xml:space="preserve"><value>添加 Nowhere 节点（实验性）</value></data>
   <data name="NowhereUnsupportedPlatform" xml:space="preserve"><value>Nowhere 支持 Windows x64 和 macOS Apple Silicon（arm64）。</value></data>
@@ -1911,4 +1911,6 @@
   <data name="CorePreviousSessionRemains" xml:space="preserve"><value>新的连接参数未生效，旧会话仍在运行。请修复错误并重新连接，以应用已保存的参数。</value></data>
   <data name="NowhereCoreCurrent" xml:space="preserve"><value>Nowhere {0} 已安装并通过验证。</value></data>
   <data name="NowhereCoreAvailable" xml:space="preserve"><value>Nowhere {0} 可安装 / 更新。</value></data>
+  <data name="NowhereGrade" xml:space="preserve"><value>Morph 范围（core / full）</value></data>
+  <data name="NowhereCipher" xml:space="preserve"><value>Morph 算法（aes / chacha）</value></data>
 </root>

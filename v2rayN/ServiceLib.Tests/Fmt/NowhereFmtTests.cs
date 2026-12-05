@@ -43,6 +43,14 @@ public class NowhereFmtTests
     [Arguments("??net=udp")]
     [Arguments("?morph=invalid&morph=1")]
     [Arguments("?morph=")]
+    [Arguments("?grade=bad")]
+    [Arguments("?grade=")]
+    [Arguments("?cipher=bad")]
+    [Arguments("?cipher=")]
+    [Arguments("?grade=bad&grade=core")]
+    [Arguments("?cipher=bad&cipher=aes")]
+    [Arguments("?morph=0&grade=invalid")]
+    [Arguments("?morph=0&cipher=invalid")]
     [Arguments("?pin=bad")]
     [Arguments("?morph=%2531")]
     [Arguments("?sni=hello%252eworld")]
@@ -112,6 +120,71 @@ public class NowhereFmtTests
         await item.Should().NotBeNull();
         await item!.GetProtocolExtra().NowhereCarrier.Should().BeEqualTo("udp");
         await item.GetProtocolExtra().NowhereMorph.Should().BeEqualTo(false);
+    }
+
+    [Test]
+    public async Task CompactLink_Uses36DefaultsWithoutAddingAQuery()
+    {
+        var link = $"nowhere://{Key}@relay.example:443";
+        var item = NowhereFmt.Resolve(link, out _)!;
+        await NowhereFmt.GetMorphGrade(item).Should().BeEqualTo("core");
+        await NowhereFmt.GetMorphCipher(item).Should().BeEqualTo("aes");
+        await NowhereFmt.ToUri(item).Should().BeEqualTo(link);
+        var runtime = Utils.ParseQueryString(new Uri(NowhereFmt.BuildServiceUrl(item, 12345)).Query);
+        await runtime["grade"].Should().BeEqualTo("core");
+        await runtime["cipher"].Should().BeEqualTo("aes");
+    }
+
+    [Test]
+    [Arguments("core", "aes")]
+    [Arguments("core", "chacha")]
+    [Arguments("full", "aes")]
+    [Arguments("full", "chacha")]
+    public async Task MorphOptions_SurviveSharePersistenceAndRuntime(string grade, string cipher)
+    {
+        var item = NowhereFmt.Resolve($"nowhere://{Key}@relay.example:443?grade={grade}&cipher={cipher}", out _)!;
+        var persisted = JsonUtils.Deserialize<ProfileItem>(JsonUtils.Serialize(item))!;
+        var roundTrip = NowhereFmt.Resolve(NowhereFmt.ToUri(persisted)!, out _)!;
+        await NowhereFmt.GetMorphGrade(roundTrip).Should().BeEqualTo(grade);
+        await NowhereFmt.GetMorphCipher(roundTrip).Should().BeEqualTo(cipher);
+        var runtime = Utils.ParseQueryString(new Uri(NowhereFmt.BuildServiceUrl(roundTrip, 12345)).Query);
+        await runtime["grade"].Should().BeEqualTo(grade);
+        await runtime["cipher"].Should().BeEqualTo(cipher);
+    }
+
+    [Test]
+    public async Task LegacyPersistedProfile_PreservesFullChachaWithoutRewritingData()
+    {
+        var item = new ProfileItem { ConfigType = EConfigType.Nowhere, Address = "relay.example", Port = 443, Password = Key };
+        var original = item.ProtoExtra;
+        var runtime = Utils.ParseQueryString(new Uri(NowhereFmt.BuildServiceUrl(item, 12345)).Query);
+        await runtime["grade"].Should().BeEqualTo("full");
+        await runtime["cipher"].Should().BeEqualTo("chacha");
+        var restored = NowhereFmt.Resolve(NowhereFmt.ToUri(item)!, out _)!;
+        await NowhereFmt.GetMorphGrade(restored).Should().BeEqualTo("full");
+        await NowhereFmt.GetMorphCipher(restored).Should().BeEqualTo("chacha");
+        await item.ProtoExtra.Should().BeEqualTo(original);
+    }
+
+    [Test]
+    public async Task DisabledMorph_OmitsGradeAndCipherFromShareAndRuntime()
+    {
+        var item = NowhereFmt.Resolve($"nowhere://{Key}@relay.example:443?morph=0&grade=full&cipher=chacha", out _)!;
+        foreach (var value in new[] { NowhereFmt.ToUri(item)!, NowhereFmt.BuildServiceUrl(item, 12345) })
+        {
+            var query = Utils.ParseQueryString(new Uri(value).Query);
+            await query["morph"].Should().BeEqualTo("0");
+            await query["grade"].Should().BeNull();
+            await query["cipher"].Should().BeNull();
+        }
+    }
+
+    [Test]
+    public async Task DuplicateMorphOptions_UseTheFirstValue()
+    {
+        var item = NowhereFmt.Resolve($"nowhere://{Key}@relay.example:443?grade=full&grade=core&cipher=chacha&cipher=%FF", out _)!;
+        await NowhereFmt.GetMorphGrade(item).Should().BeEqualTo("full");
+        await NowhereFmt.GetMorphCipher(item).Should().BeEqualTo("chacha");
     }
 
     [Test]

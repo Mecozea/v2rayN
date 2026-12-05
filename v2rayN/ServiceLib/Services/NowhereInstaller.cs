@@ -10,10 +10,10 @@ namespace ServiceLib.Services;
 /// </summary>
 public static class NowhereInstaller
 {
-    public const string Version = "3.2.0";
+    public const string Version = "3.6.0";
     public sealed record ReleaseManifest(string AssetName, string PackageSha256, string ExecutableSha256, string ExecutableName, string VersionPlatform);
-    public static ReleaseManifest WindowsX64 { get; } = new("nowhere-x86_64-pc-windows-msvc.zip", "bdc01f2df2ec8c7e01c7d994ab78e0e1977f9e278e396634aac206d8cefded82", "36b90a7eabbe530d508ec0c941f60c22d8decf7177f0b08261c13c81cdc0490c", "nowhere.exe", "windows/x86_64");
-    public static ReleaseManifest MacArm64 { get; } = new("nowhere-aarch64-apple-darwin.tar.gz", "bf1f348eb65498d69b390066b567d3ff4a20b1cba04db13fe1e08dba8cd86f79", "774c5126ae706f9c1569ba11e42e1d32cac1f807fb28fd72e5c370860c1538f9", "nowhere", "macos/aarch64");
+    public static ReleaseManifest WindowsX64 { get; } = new("nowhere-x86_64-pc-windows-msvc.zip", "5f2fda6fae1397dde0b87467767b309242d75e1d62542547475137618a45d8b8", "71e8efc12b357c77428d4680aaef4fb58aa4aae8747de306ee49dbdcbd43ea82", "nowhere.exe", "windows/x86_64");
+    public static ReleaseManifest MacArm64 { get; } = new("nowhere-aarch64-apple-darwin.tar.gz", "ce9faa4ad7ad2f361446e9a3d01cef39ded3022c4311c8817fe455d9e046aa72", "a20294087d4f3b4777cc3007bf0507bdbf95f8ce26bfcd83b5397c474a27a3be", "nowhere", "macos/aarch64");
     public static ReleaseManifest CurrentManifest => OperatingSystem.IsMacOS() ? MacArm64 : WindowsX64;
     public static string ExecutableName => CurrentManifest.ExecutableName;
     public static string ExecutableSha256 => CurrentManifest.ExecutableSha256;
@@ -255,6 +255,30 @@ public static class NowhereInstaller
         {
             InstallGate.Release();
         }
+    }
+
+    /// <summary>Use only the pinned core; an old managed copy must not shadow an updated bundle.</summary>
+    public static async Task<string> ResolveExecutableAsync(string installed, string bundled, CancellationToken cancellationToken = default)
+    {
+        if (File.Exists(installed))
+        {
+            try
+            {
+                await ValidateExecutableAsync(installed, cancellationToken);
+                return installed;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+                or InvalidDataException or System.ComponentModel.Win32Exception)
+            {
+                // Preserve the user's file. Never execute a file before its digest is trusted.
+            }
+        }
+        if (File.Exists(bundled))
+        {
+            await ValidateExecutableAsync(bundled, cancellationToken);
+            return bundled;
+        }
+        throw new InvalidDataException($"Nowhere {Version} is required. Use Check Updates to install the trusted core or install the complete application bundle.");
     }
 
     public static async Task ValidateExecutableAsync(string path, CancellationToken cancellationToken = default)

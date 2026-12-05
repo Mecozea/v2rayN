@@ -24,7 +24,7 @@ public static class NowhereFmt
             {
                 var pair = entry.Split('=', 2);
                 var name = Decode(pair[0]);
-                if (name is not ("net" or "morph" or "sni" or "pin"))
+                if (name is not ("net" or "morph" or "grade" or "cipher" or "sni" or "pin"))
                 {
                     return null;
                 }
@@ -53,6 +53,8 @@ public static class NowhereFmt
             {
                 NowhereCarrier = carrier,
                 NowhereMorph = morph == "1",
+                NowhereGrade = query.GetValueOrDefault("grade", "core"),
+                NowhereCipher = query.GetValueOrDefault("cipher", "aes"),
                 NowherePin = NormalizeOptional(query.GetValueOrDefault("pin")),
             });
             if (!IsValid(item))
@@ -77,9 +79,14 @@ public static class NowhereFmt
             && IsHost(item.Address)
             && IsLowerHex(item.Password, 32)
             && (extra.NowhereCarrier ?? "tcp") is "tcp" or "udp"
+            && GetMorphGrade(item) is "full" or "core"
+            && GetMorphCipher(item) is "chacha" or "aes"
             && (string.IsNullOrEmpty(extra.NowherePin) || IsLowerHex(extra.NowherePin, 64))
             && (string.IsNullOrEmpty(item.Sni) || IsDnsName(item.Sni));
     }
+
+    public static string GetMorphGrade(ProfileItem item) => item.GetProtocolExtra().NowhereGrade ?? "full";
+    public static string GetMorphCipher(ProfileItem item) => item.GetProtocolExtra().NowhereCipher ?? "chacha";
 
     public static string? ToUri(ProfileItem? item)
     {
@@ -119,10 +126,27 @@ public static class NowhereFmt
     {
         var extra = item.GetProtocolExtra();
         var options = new List<KeyValuePair<string, string>>();
-        options.Add(service
-            ? new("in", $"127.0.0.1:{localPort}")
-            : new("net", extra.NowhereCarrier ?? "tcp"));
-        options.Add(new("morph", extra.NowhereMorph == false ? "0" : "1"));
+        if (service)
+        {
+            options.Add(new("in", $"127.0.0.1:{localPort}"));
+        }
+        else if (extra.NowhereCarrier == "udp")
+        {
+            options.Add(new("net", "udp"));
+        }
+        var morph = extra.NowhereMorph != false;
+        if (service || !morph)
+        {
+            options.Add(new("morph", morph ? "1" : "0"));
+        }
+        if (morph)
+        {
+            // Always pin effective runtime options. Compact share links omit 3.6 defaults.
+            var grade = GetMorphGrade(item);
+            var cipher = GetMorphCipher(item);
+            if (service || grade != "core") { options.Add(new("grade", grade)); }
+            if (service || cipher != "aes") { options.Add(new("cipher", cipher)); }
+        }
         if (!string.IsNullOrEmpty(item.Sni))
         {
             options.Add(new("sni", item.Sni));

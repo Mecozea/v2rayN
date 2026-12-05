@@ -2,6 +2,8 @@
 
 macOS 与 Windows WPF 的网页订阅导入协议、安装要求和待验收项见 [subscription-url-import.md](subscription-url-import.md)。自 7.25.7 起的安装包包含该功能，旧 v7.25.6 安装包不支持 `v2rayn://install-sub`。Windows 新包首次需手动启动一次，以注册当前用户的协议入口。
 
+7.25.8 升级至官方预发布核心 Nowhere 3.6.0，新增 Morph grade/cipher 编辑与完整分享，兼容说明及验证见 [Nowhere 3.6 升级](nowhere-3.6-upgrade.md)。UDP 服务端须同步升级。
+
 唯一入口为 `.github/workflows/nowhere-release.yml`（Actions 名称：**Nowhere build and release**）。按当前需求仅构建 Windows x64 WPF 与 macOS arm64 Avalonia。原先 14 个全平台、WebAPI 独立打包、重复测试和 WinGet 工作流已移除，可从 Git 历史恢复；WebAPI 的共享回归测试并入双平台任务，不再单独分发 WebAPI 包。
 
 ## 触发方式
@@ -15,7 +17,7 @@ macOS 与 Windows WPF 的网页订阅导入协议、安装要求和待验收项�
 
 文档等不影响构建的修改不触发自动构建；标签推送不受路径过滤限制。普通分支 / PR 的新提交会取消相同分支 / PR 的旧运行；标签构建不取消。两个构建任务均设置 45 分钟上限，SDK 下载和 NuGet 依赖由 Actions 管理并缓存。
 
-构建版本来源依次为：推送的标签版本、手动填写版本、Directory.Build.props。Windows/macOS 使用同一个值发布 GUI 与更新器。当前源码默认版本为 7.25.7。
+构建版本来源依次为：推送的标签版本、手动填写版本、Directory.Build.props。Windows/macOS 使用同一个值发布 GUI 与更新器。当前源码默认版本为 7.25.8。
 
 ## 产物与数量
 
@@ -50,8 +52,8 @@ macOS 与 Windows WPF 的网页订阅导入协议、安装要求和待验收项�
 公开预发布：确认修改已提交、目标 tag 尚未使用，然后执行：
 
 ```sh
-git tag nowhere-v7.25.7
-git push origin nowhere-v7.25.7
+git tag nowhere-v7.25.8
+git push origin nowhere-v7.25.8
 ```
 
 标签应指向需要发布的提交。发布目标使用 `github.repository`，即本 fork `Mecozea/v2rayN`。未调用上游发布或 WinGet；客户端 GUI 更新源同样指向本 fork。流水线创建 prerelease，客户端需勾选“检查 Pre-Release”才能发现预发布；完成平台验收后再在 GitHub 将其转为稳定版。
@@ -72,13 +74,13 @@ shasum -a 256 -c SHA256SUMS-macos-arm64.txt
 Windows x64 需 .NET 10 SDK：
 
 ```powershell
-./scripts/Publish-NowhereWindows.ps1 -OutputDirectory ./dist/windows-x64 -Version 7.25.7
+./scripts/Publish-NowhereWindows.ps1 -OutputDirectory ./dist/windows-x64 -Version 7.25.8
 ```
 
 Apple Silicon Mac 需 .NET 10 SDK、Python 3.13+、Xcode Command Line Tools：
 
 ```sh
-bash scripts/package-nowhere-macos.sh 7.25.7
+bash scripts/package-nowhere-macos.sh 7.25.8
 ```
 
 输出目录应为空 / 不存在。可用 `NOWHERE_MACOS_CACHE=/absolute/cache` 复用缓存，仍逐项核对固定 SHA-256。macOS 程序与原生库放在 Contents/MacOS，内核 / 规则 / 标记放在 Contents/Resources；完整 App ZIP 用于更新器整体替换。官方 Nowhere 可执行文件保持原始字节与签名。

@@ -3,9 +3,9 @@
   "cores": [
     {
       "name": "nowhere",
-      "version": "3.2.0",
-      "url": "https://github.com/NodePassProject/Nowhere/releases/download/v3.2.0/nowhere-x86_64-pc-windows-msvc.zip",
-      "sha256": "bdc01f2df2ec8c7e01c7d994ab78e0e1977f9e278e396634aac206d8cefded82"
+      "version": "3.6.0",
+      "url": "https://github.com/NodePassProject/Nowhere/releases/download/v3.6.0/nowhere-x86_64-pc-windows-msvc.zip",
+      "sha256": "5f2fda6fae1397dde0b87467767b309242d75e1d62542547475137618a45d8b8"
     },
     {
       "name": "xray",

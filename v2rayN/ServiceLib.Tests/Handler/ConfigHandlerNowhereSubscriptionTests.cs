@@ -65,6 +65,40 @@ public class ConfigHandlerNowhereSubscriptionTests
     }
 
     [Test]
+    [Arguments("grade=core&cipher=aes", "grade=full&cipher=aes")]
+    [Arguments("grade=core&cipher=aes", "grade=core&cipher=chacha")]
+    public async Task MorphParameterChange_ReplacesActiveSubscriptionIdentity(string before, string after)
+    {
+        var field = typeof(AppManager).GetField("_config", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var previous = field.GetValue(AppManager.Instance);
+        var config = CoreConfigTestFactory.CreateConfig();
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        SQLiteHelper.Instance.CreateTable<SubItem>();
+        SQLiteHelper.Instance.CreateTable<ProfileItem>();
+        var subid = $"nowhere-morph-{Guid.NewGuid():N}";
+        await SQLiteHelper.Instance.ReplaceAsync(new SubItem { Id = subid, Remarks = "test", Url = "https://example.com/sub" });
+        try
+        {
+            var prefix = $"nowhere://{Key}@portal.example:443?";
+            await ConfigHandler.AddBatchServers(config, prefix + before, subid, true);
+            var original = (await AppManager.Instance.ProfileItems(subid)).Single();
+            config.IndexId = original.IndexId;
+            await ConfigHandler.AddBatchServers(config, prefix + after, subid, true);
+            var refreshed = (await AppManager.Instance.ProfileItems(subid)).Single();
+            await (refreshed.IndexId != original.IndexId).Should().BeTrue();
+            await config.IndexId.Should().BeEqualTo(string.Empty);
+            await ConfigHandler.ConsumeSubscriptionReconnectRequired(config).Should().BeTrue();
+        }
+        finally
+        {
+            foreach (var row in await AppManager.Instance.ProfileItems(subid)) { await SQLiteHelper.Instance.DeleteAsync(row); }
+            await SQLiteHelper.Instance.DeleteAsync(new SubItem { Id = subid });
+            ConfigHandler.ConsumeSubscriptionReconnectRequired(config);
+            field.SetValue(AppManager.Instance, previous);
+        }
+    }
+
+    [Test]
     public async Task InvalidNowhereProfile_IsRejectedBeforePersistence()
     {
         var profile = new ProfileItem { ConfigType = EConfigType.Nowhere, Address = "0.0.0.0", Port = 443, Password = Key };

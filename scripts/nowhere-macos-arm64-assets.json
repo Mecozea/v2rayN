@@ -3,9 +3,9 @@
   "cores": [
     {
       "name": "nowhere",
-      "version": "3.2.0",
-      "url": "https://github.com/NodePassProject/Nowhere/releases/download/v3.2.0/nowhere-aarch64-apple-darwin.tar.gz",
-      "sha256": "bf1f348eb65498d69b390066b567d3ff4a20b1cba04db13fe1e08dba8cd86f79"
+      "version": "3.6.0",
+      "url": "https://github.com/NodePassProject/Nowhere/releases/download/v3.6.0/nowhere-aarch64-apple-darwin.tar.gz",
+      "sha256": "ce9faa4ad7ad2f361446e9a3d01cef39ded3022c4311c8817fe455d9e046aa72"
     },
     {
       "name": "xray",

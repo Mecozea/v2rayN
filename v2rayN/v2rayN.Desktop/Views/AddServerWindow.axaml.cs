@@ -19,6 +19,8 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
         cmbCoreType.ItemsSource = Global.CoreTypes.AppendEmpty();
         cmbNetwork.ItemsSource = Global.Networks;
         cmbNowhereCarrier.ItemsSource = new[] { "tcp", "udp" };
+        cmbNowhereGrade.ItemsSource = new[] { "core", "full" };
+        cmbNowhereCipher.ItemsSource = new[] { "aes", "chacha" };
 
         cmbHeaderTypeRaw.ItemsSource = new List<string> { Global.None, Global.RawHeaderHttp };
 
@@ -133,6 +135,8 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
                             this.Bind(ViewModel, vm => vm.SelectedSource.Password, v => v.txtNowhereKey.Text).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.NowhereCarrier, v => v.cmbNowhereCarrier.SelectedItem).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.NowhereMorph, v => v.togNowhereMorph.IsChecked).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.NowhereGrade, v => v.cmbNowhereGrade.SelectedItem).DisposeWith(currentTypeDisposables);
+                            this.Bind(ViewModel, vm => vm.NowhereCipher, v => v.cmbNowhereCipher.SelectedItem).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.SelectedSource.Sni, v => v.txtNowhereSni.Text).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.NowherePin, v => v.txtNowherePin.Text).DisposeWith(currentTypeDisposables);
                             break;

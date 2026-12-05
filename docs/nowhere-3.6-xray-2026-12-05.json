@@ -1,0 +1,196 @@
+{
+  "tested_at": "2026-12-05T16:00:58.641887+08:00",
+  "platform": "macOS-26.2-arm64-arm-64bit",
+  "nowhere_version": "nowhere-v3.6.0 macos/aarch64",
+  "nowhere_sha256": "a20294087d4f3b4777cc3007bf0507bdbf95f8ce26bfcd83b5397c474a27a3be",
+  "frontend_version": "Xray 26.11.9 (Xray, Penetrates Everything.) 676eaf6 (go1.27.3 darwin/arm64)",
+  "scope": "local loopback only; no system proxy or TUN changes",
+  "results": [
+    {
+      "carrier": "tcp",
+      "morph": 0,
+      "grade": "core",
+      "cipher": "aes",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": []
+    },
+    {
+      "carrier": "tcp",
+      "morph": 1,
+      "grade": "core",
+      "cipher": "aes",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": [
+        "wrong-pin",
+        "wrong-key",
+        "wrong-morph",
+        "wrong-grade",
+        "wrong-cipher",
+        "untrusted-self-signed"
+      ]
+    },
+    {
+      "carrier": "tcp",
+      "morph": 1,
+      "grade": "core",
+      "cipher": "chacha",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": [
+        "wrong-pin",
+        "wrong-key",
+        "wrong-morph",
+        "wrong-grade",
+        "wrong-cipher",
+        "untrusted-self-signed"
+      ]
+    },
+    {
+      "carrier": "tcp",
+      "morph": 1,
+      "grade": "full",
+      "cipher": "aes",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": [
+        "wrong-pin",
+        "wrong-key",
+        "wrong-morph",
+        "wrong-grade",
+        "wrong-cipher",
+        "untrusted-self-signed"
+      ]
+    },
+    {
+      "carrier": "tcp",
+      "morph": 1,
+      "grade": "full",
+      "cipher": "chacha",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": [
+        "wrong-pin",
+        "wrong-key",
+        "wrong-morph",
+        "wrong-grade",
+        "wrong-cipher",
+        "untrusted-self-signed"
+      ]
+    },
+    {
+      "carrier": "udp",
+      "morph": 0,
+      "grade": "core",
+      "cipher": "aes",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": []
+    },
+    {
+      "carrier": "udp",
+      "morph": 1,
+      "grade": "core",
+      "cipher": "aes",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": [
+        "wrong-pin",
+        "wrong-key",
+        "wrong-morph",
+        "wrong-grade",
+        "wrong-cipher",
+        "untrusted-self-signed"
+      ]
+    },
+    {
+      "carrier": "udp",
+      "morph": 1,
+      "grade": "core",
+      "cipher": "chacha",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": [
+        "wrong-pin",
+        "wrong-key",
+        "wrong-morph",
+        "wrong-grade",
+        "wrong-cipher",
+        "untrusted-self-signed"
+      ]
+    },
+    {
+      "carrier": "udp",
+      "morph": 1,
+      "grade": "full",
+      "cipher": "aes",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": [
+        "wrong-pin",
+        "wrong-key",
+        "wrong-morph",
+        "wrong-grade",
+        "wrong-cipher",
+        "untrusted-self-signed"
+      ]
+    },
+    {
+      "carrier": "udp",
+      "morph": 1,
+      "grade": "full",
+      "cipher": "chacha",
+      "udp_destinations": 2,
+      "udp_empty_payload": "not-supported-by-xray",
+      "tcp": "pass",
+      "udp": "pass",
+      "trust": "local-generated-certificate-pin",
+      "frontend": "xray",
+      "rejected": [
+        "wrong-pin",
+        "wrong-key",
+        "wrong-morph",
+        "wrong-grade",
+        "wrong-cipher",
+        "untrusted-self-signed"
+      ]
+    }
+  ]
+}

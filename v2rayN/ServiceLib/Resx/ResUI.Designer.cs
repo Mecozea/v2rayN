@@ -49,6 +49,8 @@ namespace ServiceLib.Resx {
         public static string NowhereCarrier => ResourceManager.GetString("NowhereCarrier", resourceCulture)!;
 
         public static string NowhereMorph => ResourceManager.GetString("NowhereMorph", resourceCulture)!;
+        public static string NowhereGrade => ResourceManager.GetString("NowhereGrade", resourceCulture)!;
+        public static string NowhereCipher => ResourceManager.GetString("NowhereCipher", resourceCulture)!;
 
         public static string NowherePin => ResourceManager.GetString("NowherePin", resourceCulture)!;
 

@@ -460,12 +460,12 @@ public class CoreManager
         }
         var directory = Utils.GetBinPath("", ECoreType.Nowhere.ToString());
         var executable = Path.Combine(directory, NowhereInstaller.ExecutableName);
-        if (!File.Exists(executable))
+        var bundled = Path.Combine(Utils.GetBundledResourcePath("bin"), "nowhere", NowhereInstaller.ExecutableName);
+        if (!File.Exists(executable) && !File.Exists(bundled))
         {
             await InstallNowhereCore(directory, token);
         }
-        await NowhereInstaller.ValidateExecutableAsync(executable, token);
-        return executable;
+        return await NowhereInstaller.ResolveExecutableAsync(executable, bundled, token);
     }
 
     private async Task<ProcessService> StartNowhere(ProfileItem node, int port, CancellationToken token)

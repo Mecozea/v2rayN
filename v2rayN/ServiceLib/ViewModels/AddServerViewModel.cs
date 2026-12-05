@@ -143,6 +143,12 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
     public partial bool NowhereMorph { get; set; }
 
     [Reactive]
+    public partial string NowhereGrade { get; set; }
+
+    [Reactive]
+    public partial string NowhereCipher { get; set; }
+
+    [Reactive]
     public partial string NowherePin { get; set; }
 
     public string TransportHeaderType
@@ -340,6 +346,8 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
         GeckoMaxPacketSize = protocolExtra.GeckoMaxPacketSize.ToInt();
         NowhereCarrier = protocolExtra.NowhereCarrier ?? "tcp";
         NowhereMorph = protocolExtra.NowhereMorph ?? true;
+        NowhereGrade = protocolExtra.NowhereGrade ?? (profileItem.IndexId.IsNullOrEmpty() ? "core" : "full");
+        NowhereCipher = protocolExtra.NowhereCipher ?? (profileItem.IndexId.IsNullOrEmpty() ? "aes" : "chacha");
         NowherePin = protocolExtra.NowherePin ?? string.Empty;
         MasquePath = protocolExtra.MasquePath ?? string.Empty;
         MasqueHeaders = protocolExtra.MasqueHeaders ?? string.Empty;
@@ -404,6 +412,8 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
             {
                 NowhereCarrier = NowhereCarrier,
                 NowhereMorph = NowhereMorph,
+                NowhereGrade = NowhereGrade,
+                NowhereCipher = NowhereCipher,
                 NowherePin = NowherePin.NullIfEmpty(),
             });
             if (!NowhereFmt.IsValid(SelectedSource))

@@ -86,6 +86,9 @@ def test_node(node, executable, xray=None):
     host = node["Address"]
     host = f"[{host}]" if ":" in host else host
     query = {"in": f"127.0.0.1:{local_port}", "morph": "0" if extra.get("NowhereMorph") is False else "1"}
+    if extra.get("NowhereMorph") is not False:
+        query["grade"] = extra.get("NowhereGrade") or "full"
+        query["cipher"] = extra.get("NowhereCipher") or "chacha"
     if node.get("Sni"):
         query["sni"] = node["Sni"]
     if extra.get("NowherePin"):
