@@ -93,11 +93,20 @@ def wait_socks(process, local_port):
         time.sleep(0.05)
 
 
+class LoopbackFailure(RuntimeError):
+    def __init__(self, stage, error):
+        self.stage = stage
+        allowed = {"TimeoutError", "RuntimeError", "OSError", "AssertionError", "PermissionError", "ConnectionResetError"}
+        self.category = type(error).__name__ if type(error).__name__ in allowed else "unexpected-error"
+        super().__init__(f"Loopback stage {stage} failed ({self.category})")
+
+
 def run(executable, carrier, morph, directory, xray=None, failures=False, grade="core", cipher="aes"):
     key = "0123456789abcdef0123456789abcdef"
     remote, local = port(), port()
     children = []
     streams = []
+    stage = "portal-startup"
     try:
         def launch(url, name):
             log = directory / name
@@ -113,10 +122,12 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
         # Both listeners share one generated certificate; trust its local process log.
         portal, portal_log = launch(f"portal://{key}@127.0.0.1:{remote}?{settings}", "portal.log")
         pin = wait_log(portal, portal_log, r"tls certificate fingerprint: ([0-9a-f]{64})").group(1)
+        stage = "vector-startup"
         vector, _ = launch(f"vector://{key}@127.0.0.1/{carrier}:{remote}?in=127.0.0.1:{local}&{settings}&pin={pin}", "vector.log")
         wait_socks(vector, local)
 
         if xray:
+            stage = "xray-startup"
             frontend_port = port()
             config = {
                 "log": {"loglevel": "warning"},
@@ -133,6 +144,7 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
             wait_socks(front, frontend_port)
             local = frontend_port
 
+        stage = "tcp-echo"
         payload = b"v2rayN Nowhere real loopback payload " * 16
         with socket.socket() as target:
             target.settimeout(15)
@@ -146,6 +158,7 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
                     assert exact(connection, len(payload)) == payload
                 echo.result(timeout=15)
 
+        stage = "udp-association"
         # One SOCKS association and one source socket must reach several destinations.
         # Check reply source addresses as well as payload, including an empty payload.
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as first, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as second:
@@ -162,7 +175,8 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
                     # Exercise empty addressed datagrams on the direct Vector path.
                     if not xray:
                         packets.append((first, b""))
-                    for target, data in packets:
+                    for index, (target, data) in enumerate(packets):
+                        stage = ("udp-first-target", "udp-second-target", "udp-empty-payload")[index]
                         target_port = target.getsockname()[1]
                         packet = b"\x00\x00\x00\x01" + socket.inet_aton("127.0.0.1") + struct.pack("!H", target_port) + data
                         client.sendto(packet, relay)
@@ -179,6 +193,7 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
         rejected = []
         if failures and morph == 1:
             for fault in ("wrong-pin", "wrong-key", "wrong-morph", "wrong-grade", "wrong-cipher", "untrusted-self-signed"):
+                stage = "reject-" + fault
                 failed_port = port()
                 test_key = "f" * 32 if fault == "wrong-key" else key
                 test_pin = "0" * 64 if fault == "wrong-pin" else pin
@@ -199,6 +214,10 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
                         connected.close()
                         raise AssertionError(f"{fault} unexpectedly allowed a business connection")
         return {"carrier": carrier, "morph": morph, "grade": grade, "cipher": cipher, "udp_destinations": 2, "udp_empty_payload": "not-supported-by-xray" if xray else "pass", "tcp": "pass", "udp": "pass", "trust": "local-generated-certificate-pin", "frontend": "xray" if xray else "none", "rejected": rejected}
+    except Exception as error:
+        # Only static phase names and allowlisted exception categories reach CI annotations.
+        # Never publish core logs, command-line keys, URLs or raw exception messages.
+        raise LoopbackFailure(stage, error) from None
     finally:
         for child in reversed(children):
             if child.poll() is None:
@@ -226,8 +245,12 @@ if __name__ == "__main__":
             for morph, grade, cipher in settings:
                 directory = Path(temp) / f"{carrier}-{morph}-{grade}-{cipher}"
                 directory.mkdir()
-                results.append(run(str(Path(args.exe).resolve()), carrier, morph, directory,
-                                   str(Path(args.xray).resolve()) if args.xray else None, args.failures, grade, cipher))
+                try:
+                    results.append(run(str(Path(args.exe).resolve()), carrier, morph, directory,
+                                       str(Path(args.xray).resolve()) if args.xray else None, args.failures, grade, cipher))
+                except LoopbackFailure as error:
+                    print(f"::error::Nowhere loopback failed: carrier={carrier}, morph={morph}, grade={grade}, cipher={cipher}, stage={error.stage}, category={error.category}", flush=True)
+                    raise SystemExit(1)
     report = json.dumps({
         "tested_at": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat(),
         "platform": platform.platform(),
