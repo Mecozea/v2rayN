@@ -37,3 +37,5 @@
 
 报告：`nowhere-3.6.1-direct-2026-12-07.json`、`nowhere-3.6.1-xray-2026-12-07.json`。
 C# 完整回归和 Windows/macOS 原生打包由本版 GitHub Actions 验证。
+
+macOS 发布 runner 使用 GitHub 官方标准 `macos-26`（arm64）。首次 `macos-15` 标签任务因官方 hosted runner 容量不足，15 分钟未分配机器后被平台取消，因此切换镜像池重跑完整验证。同名标签重试会取消旧任务，不同版本标签互不影响。

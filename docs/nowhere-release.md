@@ -17,7 +17,7 @@ macOS 与 Windows WPF 的网页订阅导入协议、安装要求和待验收项�
 | Run workflow | 同上；版本留空读取 `v2rayN/Directory.Build.props`，也可填写 X.Y.Z | 否，即使手动选择了 tag |
 | 推送 `nowhere-vX.Y.Z` 标签 | 两个平台验证通过后检查包完整性、按配置进行 GPG 签名并上传至当前 fork 的 prerelease | 是 |
 
-文档等不影响构建的修改不触发自动构建；标签推送不受路径过滤限制。普通分支 / PR 的新提交会取消相同分支 / PR 的旧运行；标签构建不取消。两个构建任务均设置 45 分钟上限，SDK 下载和 NuGet 依赖由 Actions 管理并缓存。
+文档等不影响构建的修改不触发自动构建；标签推送不受路径过滤限制。同一分支、PR 或同名标签的新运行会取消旧运行；不同版本标签互不取消，避免未发布标签重试时重复上传。两个构建任务均设置 45 分钟上限，SDK 下载和 NuGet 依赖由 Actions 管理并缓存。
 
 构建版本来源依次为：推送的标签版本、手动填写版本、Directory.Build.props。Windows/macOS 使用同一个值发布 GUI 与更新器。当前源码默认版本为 7.25.9。
 
@@ -26,7 +26,7 @@ macOS 与 Windows WPF 的网页订阅导入协议、安装要求和待验收项�
 | 构建平台 | GitHub runner | 安装 / 更新包 |
 | --- | --- | --- |
 | Windows x64 | windows-latest | `v2rayN-windows-64.zip` |
-| macOS arm64 | macos-15 | `v2rayN-macos-arm64.dmg`、`v2rayN-macos-arm64.zip` |
+| macOS arm64 | macos-26 | `v2rayN-macos-arm64.dmg`、`v2rayN-macos-arm64.zip` |
 
 共 **3 个二进制包**。另生成两份 `SHA256SUMS-*.txt`，对应两个 `nowhere-*` Artifacts。TRX / 回环诊断另存为 `diagnostics-*`，保留 14 天。构建 Artifacts 只有全部相应测试通过才上传；失败时仍尽量保存诊断。
 
