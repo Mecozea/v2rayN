@@ -120,7 +120,7 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
 
         settings = f"morph={morph}&grade={grade}&cipher={cipher}"
         # Both listeners share one generated certificate; trust its local process log.
-        portal, portal_log = launch(f"portal://{key}@127.0.0.1:{remote}?{settings}", "portal.log")
+        portal, portal_log = launch(f"portal://{key}@127.0.0.1:{remote}?{settings}&dial=127.0.0.1", "portal.log")
         pin = wait_log(portal, portal_log, r"tls certificate fingerprint: ([0-9a-f]{64})").group(1)
         stage = "vector-startup"
         vector, _ = launch(f"vector://{key}@127.0.0.1/{carrier}:{remote}?in=127.0.0.1:{local}&{settings}&pin={pin}", "vector.log")
@@ -166,19 +166,26 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
                 target.settimeout(15)
                 target.bind(("127.0.0.1", 0))
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as executor:
-                echoes = [executor.submit(udp_echo, first, 1 if xray else 2), executor.submit(udp_echo, second, 1)]
+                echoes = [executor.submit(udp_echo, first, 3 if xray else 4), executor.submit(udp_echo, second, 2)]
                 control, relay = socks(local, 3, 0)
                 with control, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
                     client.settimeout(15)
-                    packets = [(first, payload), (second, payload + b"second")]
+                    packets = [(first, payload, None), (second, payload + b"second", None),
+                               (first, b"domain-first", "localhost"), (first, b"domain-repeat", "LOCALHOST"),
+                               (second, b"domain-other-port", "localhost")]
                     # Xray's UDP relay drops empty payloads before they reach Vector.
                     # Exercise empty addressed datagrams on the direct Vector path.
                     if not xray:
-                        packets.append((first, b""))
-                    for index, (target, data) in enumerate(packets):
-                        stage = ("udp-first-target", "udp-second-target", "udp-empty-payload")[index]
+                        packets.append((first, b"", None))
+                    for index, (target, data, domain) in enumerate(packets):
+                        stage = ("udp-first-target", "udp-second-target", "udp-domain-first", "udp-domain-repeat", "udp-domain-other-port", "udp-empty-payload")[index]
                         target_port = target.getsockname()[1]
-                        packet = b"\x00\x00\x00\x01" + socket.inet_aton("127.0.0.1") + struct.pack("!H", target_port) + data
+                        if domain is None:
+                            address = b"\x01" + socket.inet_aton("127.0.0.1")
+                        else:
+                            encoded = domain.encode("ascii")
+                            address = b"\x03" + bytes([len(encoded)]) + encoded
+                        packet = b"\x00\x00\x00" + address + struct.pack("!H", target_port) + data
                         client.sendto(packet, relay)
                         try:
                             reply, _ = client.recvfrom(4096)
@@ -213,7 +220,7 @@ def run(executable, carrier, morph, directory, xray=None, failures=False, grade=
                     else:
                         connected.close()
                         raise AssertionError(f"{fault} unexpectedly allowed a business connection")
-        return {"carrier": carrier, "morph": morph, "grade": grade, "cipher": cipher, "udp_destinations": 2, "udp_empty_payload": "not-supported-by-xray" if xray else "pass", "tcp": "pass", "udp": "pass", "trust": "local-generated-certificate-pin", "frontend": "xray" if xray else "none", "rejected": rejected}
+        return {"carrier": carrier, "morph": morph, "grade": grade, "cipher": cipher, "udp_destinations": 2, "udp_domain_repeat": "pass", "udp_domain_other_port": "pass", "udp_empty_payload": "not-supported-by-xray" if xray else "pass", "tcp": "pass", "udp": "pass", "trust": "local-generated-certificate-pin", "frontend": "xray" if xray else "none", "rejected": rejected}
     except Exception as error:
         # Only static phase names and allowlisted exception categories reach CI annotations.
         # Never publish core logs, command-line keys, URLs or raw exception messages.

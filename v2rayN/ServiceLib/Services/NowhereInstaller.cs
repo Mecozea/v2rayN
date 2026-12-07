@@ -10,10 +10,10 @@ namespace ServiceLib.Services;
 /// </summary>
 public static class NowhereInstaller
 {
-    public const string Version = "3.6.0";
+    public const string Version = "3.6.1";
     public sealed record ReleaseManifest(string AssetName, string PackageSha256, string ExecutableSha256, string ExecutableName, string VersionPlatform);
-    public static ReleaseManifest WindowsX64 { get; } = new("nowhere-x86_64-pc-windows-msvc.zip", "5f2fda6fae1397dde0b87467767b309242d75e1d62542547475137618a45d8b8", "71e8efc12b357c77428d4680aaef4fb58aa4aae8747de306ee49dbdcbd43ea82", "nowhere.exe", "windows/x86_64");
-    public static ReleaseManifest MacArm64 { get; } = new("nowhere-aarch64-apple-darwin.tar.gz", "ce9faa4ad7ad2f361446e9a3d01cef39ded3022c4311c8817fe455d9e046aa72", "a20294087d4f3b4777cc3007bf0507bdbf95f8ce26bfcd83b5397c474a27a3be", "nowhere", "macos/aarch64");
+    public static ReleaseManifest WindowsX64 { get; } = new("nowhere-x86_64-pc-windows-msvc.zip", "3dd9a0b0a09d08fa4584a3cc6ed2e498506d26758872627aac4ba48a87f0e2ab", "b4e725b5136a9b4d34876cb9dc9b37d01de352d0ce3fc428da0dcaff0bab22f8", "nowhere.exe", "windows/x86_64");
+    public static ReleaseManifest MacArm64 { get; } = new("nowhere-aarch64-apple-darwin.tar.gz", "ad5629e47bf6d7a09a8e802c0668b84c88d56b10d1c340dfa229db007d681c2f", "59decd3ff977e5a28fb96a25b7a66b955de4a04e6a5b14ede2679ff78c54634e", "nowhere", "macos/aarch64");
     public static ReleaseManifest CurrentManifest => OperatingSystem.IsMacOS() ? MacArm64 : WindowsX64;
     public static string ExecutableName => CurrentManifest.ExecutableName;
     public static string ExecutableSha256 => CurrentManifest.ExecutableSha256;

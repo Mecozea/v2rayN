@@ -212,7 +212,9 @@ jobs:
           set -euo pipefail
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             cat > "$RUNNER_TEMP/nowhere-release-notes.md" <<'NOTES'
-          Nowhere 3.6.0 integration: new links use `grade=core&cipher=aes`; the node editor exposes both Morph options. Existing saved profiles retain their previous `full/chacha` settings.
+          Nowhere 3.6.1 integration: new links use `grade=core&cipher=aes`; the node editor exposes both Morph options. Existing saved profiles retain their previous `full/chacha` settings.
+
+          This release updates the pinned core to stable Nowhere 3.6.1, which fixes Direct UDP domain endpoint caching on Portal/Egress. It remains wire-compatible with 3.6.0 and needs no new client parameters. Upgrade Portal for Direct routing or Egress for Egress routing to receive that fix. See `docs/nowhere-3.6.1-upgrade.md`.
 
           **UDP compatibility:** upgrade Portal and any Egress to 3.6.x together with this Vector. The 3.6 UDP wire format is incompatible with 3.5.x and earlier. TCP requires matching Morph settings on both ends. See `docs/nowhere-3.6-upgrade.md` in this tag.
 
