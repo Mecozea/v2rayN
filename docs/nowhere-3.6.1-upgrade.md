@@ -39,3 +39,11 @@
 C# 完整回归和 Windows/macOS 原生打包由本版 GitHub Actions 验证。
 
 macOS 发布 runner 使用 GitHub 官方标准 `macos-26`（arm64）。首次 `macos-15` 标签任务因官方 hosted runner 容量不足，15 分钟未分配机器后被平台取消，因此切换镜像池重跑完整验证。同名标签重试会取消旧任务，不同版本标签互不影响。
+
+## 7.25.9 发布完成
+
+macOS hosted runner 容量不足导致重复标签任务无法取到机器；最终复用精确源码提交 `d1201c5d09dcb4a1aa8562d62a3557906e4a6d52` 已分别通过原生验证的原始产物。Windows 来自运行 `47781535064` 的成功平台任务，macOS 来自运行 `47781523902` 的成功平台任务。发布前再次核对源提交、各平台 job 成功状态、三个包的校验清单、Mac bundle 版本和双端内嵌 3.6.1 核心摘要。
+
+发布验证任务： https://github.com/Mecozea/v2rayN/actions/runs/47785958442
+Release： https://github.com/Mecozea/v2rayN/releases/tag/nowhere-v7.25.9
+临时复用产物的发布工作流在成功后移除；常规发版仍使用唯一 `nowhere-release.yml` 入口。
