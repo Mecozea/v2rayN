@@ -123,16 +123,38 @@ public class NowhereFmtTests
     }
 
     [Test]
-    public async Task CompactLink_Uses36DefaultsWithoutAddingAQuery()
+    public async Task CompactInput_Uses36DefaultsAndExportsExplicitSettings()
     {
         var link = $"nowhere://{Key}@relay.example:443";
         var item = NowhereFmt.Resolve(link, out _)!;
         await NowhereFmt.GetMorphGrade(item).Should().BeEqualTo("core");
         await NowhereFmt.GetMorphCipher(item).Should().BeEqualTo("aes");
-        await NowhereFmt.ToUri(item).Should().BeEqualTo(link);
+        await NowhereFmt.ToUri(item).Should().BeEqualTo(link + "?net=tcp&morph=1&grade=core&cipher=aes");
         var runtime = Utils.ParseQueryString(new Uri(NowhereFmt.BuildServiceUrl(item, 12345)).Query);
         await runtime["grade"].Should().BeEqualTo("core");
         await runtime["cipher"].Should().BeEqualTo("aes");
+    }
+
+    [Test]
+    [Arguments("tcp", true)]
+    [Arguments("udp", true)]
+    [Arguments("tcp", false)]
+    [Arguments("udp", false)]
+    public async Task SharedExport_AlwaysIncludesCarrierAndMorph(string carrier, bool morph)
+    {
+        var enabled = morph ? "1" : "0";
+        var item = NowhereFmt.Resolve($"nowhere://{Key}@relay.example:443?net={carrier}&morph={enabled}#node", out _)!;
+        var expected = $"nowhere://{Key}@relay.example:443?net={carrier}&morph={enabled}"
+            + (morph ? "&grade=core&cipher=aes" : "") + "#node";
+        // The common share exporter also supplies the QR-code payload.
+        var exported = FmtHandler.GetShareUri(item);
+        await exported.Should().BeEqualTo(expected);
+        var restored = FmtHandler.ResolveConfig(exported!, out _)!;
+        await restored.GetProtocolExtra().NowhereCarrier.Should().BeEqualTo(carrier);
+        await restored.GetProtocolExtra().NowhereMorph.Should().BeEqualTo(morph);
+        var runtime = Utils.ParseQueryString(new Uri(NowhereFmt.BuildServiceUrl(restored, 12345)).Query);
+        await runtime["net"].Should().BeNull();
+        await runtime["morph"].Should().BeEqualTo(enabled);
     }
 
     [Test]

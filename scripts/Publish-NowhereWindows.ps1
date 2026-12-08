@@ -5,7 +5,7 @@ param(
     [string]$DotnetPath = 'dotnet',
     [string]$Proxy,
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '7.25.9'
+    [string]$Version = '7.25.10'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -75,7 +75,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $AssetCache $entry.name) -Destination (Join-Path $bin 'srss')
     }
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $OutputDirectory
-    foreach ($document in @('nowhere-integration.md', 'nowhere-windows-quickstart.md', 'nowhere-validation-2026-10-30.md', 'nowhere-progress.md', 'nowhere-macos-acceptance.md', 'nowhere-release.md', 'subscription-url-import.md', 'nowhere-3.6-upgrade.md', 'nowhere-3.6.1-upgrade.md')) {
+    foreach ($document in @('nowhere-integration.md', 'nowhere-windows-quickstart.md', 'nowhere-validation-2026-10-30.md', 'nowhere-progress.md', 'nowhere-macos-acceptance.md', 'nowhere-release.md', 'subscription-url-import.md', 'nowhere-3.6-upgrade.md', 'nowhere-3.6.1-upgrade.md', 'nowhere-share-links.md')) {
         Copy-Item -LiteralPath (Join-Path $repo "docs/$document") -Destination $OutputDirectory
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'nowhere-windows-assets.json') -Destination $OutputDirectory

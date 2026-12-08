@@ -130,22 +130,19 @@ public static class NowhereFmt
         {
             options.Add(new("in", $"127.0.0.1:{localPort}"));
         }
-        else if (extra.NowhereCarrier == "udp")
+        else
         {
-            options.Add(new("net", "udp"));
+            options.Add(new("net", extra.NowhereCarrier ?? "tcp"));
         }
         var morph = extra.NowhereMorph != false;
-        if (service || !morph)
-        {
-            options.Add(new("morph", morph ? "1" : "0"));
-        }
+        options.Add(new("morph", morph ? "1" : "0"));
         if (morph)
         {
-            // Always pin effective runtime options. Compact share links omit 3.6 defaults.
+            // Export effective settings explicitly; older compact inputs remain accepted.
             var grade = GetMorphGrade(item);
             var cipher = GetMorphCipher(item);
-            if (service || grade != "core") { options.Add(new("grade", grade)); }
-            if (service || cipher != "aes") { options.Add(new("cipher", cipher)); }
+            options.Add(new("grade", grade));
+            options.Add(new("cipher", cipher));
         }
         if (!string.IsNullOrEmpty(item.Sni))
         {
