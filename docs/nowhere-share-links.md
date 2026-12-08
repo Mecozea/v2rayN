@@ -28,3 +28,11 @@ Vector 的内部 `vector://` 启动 URL 保持原逻辑：承载位于路径，�
 双端 GitHub Actions 执行完整 ServiceLib/WebAPI 回归、打包、Nowhere 原生回环后发布。GUI 扫码/浏览器/TUN 仍按原清单验收，macOS 仍为 ad-hoc 签名、无 Apple 公证。
 
 2026-12-08 本地完整 ServiceLib 回归 269/269 通过；双端打包与原生内核测试仍由本版标签流水线验证。
+
+## 7.25.10 发布验证
+
+Windows 原生构建及完整回归通过： https://github.com/Mecozea/v2rayN/actions/runs/48046046820 。GitHub 的 macOS 26 / 15 hosted runner 持续无法分配，最终 Mac 包从同一标签源码在真实 Apple Silicon 机器构建，完成 ServiceLib 269/269、WebAPI 388/388、代理模拟 5/5，以及直接/Xray 各 10 组回环、各 48 个拒绝场景。深度严格签名、ZIP 结构和 DMG 校验通过。
+
+发布任务另按预先固定的 Mac ZIP/DMG/清单哈希、包内版本及核心摘要校验，再合并同提交已通过的 Windows 原始产物上传： https://github.com/Mecozea/v2rayN/actions/runs/48051712293 。临时只读传输完成后已关闭，备用工作流仅用于本次发布的临时分支，未纳入主线。
+
+下载： https://github.com/Mecozea/v2rayN/releases/tag/nowhere-v7.25.10
